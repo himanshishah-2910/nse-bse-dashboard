@@ -25,6 +25,21 @@ const HINTS = {
   pa: "ਸ਼ੇਅਰ ਬਾਜ਼ਾਰ ਸਵਾਲ: ਨਿਫਟੀ, ਸੈਂਸੈਕਸ, ਸ਼ੇਅਰ ਦੀ ਕੀਮਤ, ਡਿਵੀਡੈਂਡ, ਨਤੀਜੇ, ਰਿਲਾਇੰਸ, ਟੀਸੀਐਸ, ਇੰਫੋਸਿਸ, ਐਚਡੀਐਫਸੀ ਬੈਂਕ।",
 };
 
+// Unicode blocks for each script; used to check the model wrote in the expected language
+const SCRIPT = {
+  hi: /[\u0900-\u097F]/g, mr: /[\u0900-\u097F]/g, gu: /[\u0A80-\u0AFF]/g, ta: /[\u0B80-\u0BFF]/g,
+  te: /[\u0C00-\u0C7F]/g, bn: /[\u0980-\u09FF]/g, kn: /[\u0C80-\u0CFF]/g, ml: /[\u0D00-\u0D7F]/g, pa: /[\u0A00-\u0A7F]/g,
+};
+const INDIC = /[\u0900-\u0D7F]/;
+function looksRight(text, language) {
+  // Picked an Indian language: some words in its script (English company names mixed in are fine),
+  // or a very short plain-English phrase such as "TCS share price"
+  if (SCRIPT[language]) return (text.match(SCRIPT[language]) || []).length >= 2 || (/^[\x00-\x7F]+$/.test(text) && text.length <= 30);
+  if (language === "en") return !INDIC.test(text) && !/[\u00C0-\u024F]/.test(text);
+  // Auto: accept plain English/Hinglish or any Indian script; reject other languages (e.g. accented Latin)
+  return INDIC.test(text) || !/[\u00C0-\u024F]/.test(text);
+}
+
 const MAX_BYTES = 4 * 1024 * 1024; // ~4 MB ≈ several minutes of compressed speech
 
 export async function POST(req) {
@@ -46,6 +61,7 @@ export async function POST(req) {
   const bytes = await audio.arrayBuffer();
 
   let lastErr = "";
+  let lastText = "";
   for (const model of models) {
     try {
       const fd = new FormData();
@@ -65,10 +81,13 @@ export async function POST(req) {
       const text = (j.text || "").trim();
       // Guard against the model echoing the hint on silent audio
       if (!text || text.startsWith("An Indian investor") || Object.values(HINTS).includes(text)) return Response.json({ text: "", empty: true, model });
+      // Wrong script / wrong language? try the larger model before giving up
+      if (!looksRight(text, language) && model !== models[models.length - 1]) { lastText = text; continue; }
       return Response.json({ text, model });
     } catch (e) {
       lastErr = e.message;
     }
   }
+  if (lastText) return Response.json({ text: lastText, model: models[0] });
   return Response.json({ error: `Couldn't transcribe: ${lastErr}` }, { status: 502 });
 }
