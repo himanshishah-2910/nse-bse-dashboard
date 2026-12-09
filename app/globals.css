@@ -24,7 +24,7 @@ input, select { font: inherit; }
 .brand { font-size: 19px; display: flex; align-items: center; gap: 8px; }
 .brand b { color: #7da2ff; }
 .logo { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--brand); font-weight: 700; }
-.topbar nav { display: flex; gap: 4px; }
+.topbar nav { display: flex; gap: 4px; flex-wrap: wrap; }
 .topbar nav a { padding: 7px 12px; border-radius: 8px; color: #c9d4f2; }
 .topbar nav a:hover { background: rgba(255,255,255,.08); color: #fff; }
 
@@ -55,6 +55,7 @@ input, select { font: inherit; }
 
 .btn { border: 1px solid var(--line); background: #fff; padding: 7px 12px; border-radius: 9px; }
 .btn:hover { border-color: #c8d2e3; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
 .btn.primary { background: var(--brand); color: #fff; border-color: var(--brand); }
 .btn.on { background: var(--ink); color: #fff; border-color: var(--ink); }
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
