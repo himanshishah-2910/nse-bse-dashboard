@@ -85,10 +85,3 @@ export async function POST(req) {
   }
 }
 
-// TEMP: smoke test via GET ?q=... (to be removed)
-export async function GET(req) {
-  const p = new URL(req.url).searchParams;
-  const q = p.get("q");
-  if (!q) return Response.json({ ok: true, configured: !!(process.env.OPEN_AI_KEY || process.env.OPENAI_API_KEY) });
-  return POST(new Request(req.url, { method: "POST", body: JSON.stringify({ page: p.get("page") || "/", messages: [{ role: "user", content: q }] }) }));
-}
