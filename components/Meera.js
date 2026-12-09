@@ -89,6 +89,10 @@ export default function Meera() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [unread, setUnread] = useState(false);
+  const [rec, setRec] = useState("idle"); // idle | recording | transcribing
+  const [secs, setSecs] = useState(0);
+  const [micErr, setMicErr] = useState("");
+  const recRef = useRef(null);
   const path = usePathname();
   const bodyRef = useRef(null);
   const inputRef = useRef(null);
@@ -98,10 +102,63 @@ export default function Meera() {
   }, [msgs, busy, open]);
   useEffect(() => { if (open) { setUnread(false); setTimeout(() => inputRef.current?.focus(), 50); } }, [open]);
 
-  const send = async (text) => {
+  /* ---------- voice: record → transcribe → send ---------- */
+  const startRec = async () => {
+    setMicErr("");
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setMicErr("Voice input isn't supported in this browser."); return;
+    }
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    } catch {
+      setMicErr("Microphone access was blocked. Allow the mic for this site and try again."); return;
+    }
+    const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find((m) => MediaRecorder.isTypeSupported?.(m)) || "";
+    const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+    const chunks = [];
+    mr.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    mr.onstop = async () => {
+      stream.getTracks().forEach((t) => t.stop());
+      clearInterval(recRef.current?.timer);
+      clearTimeout(recRef.current?.limit);
+      const blob = new Blob(chunks, { type: mr.mimeType || "audio/webm" });
+      if (recRef.current?.cancelled || blob.size < 1500) { setRec("idle"); return; }
+      setRec("transcribing");
+      try {
+        const fd = new FormData();
+        fd.append("audio", blob, "speech");
+        const r = await fetch("/api/transcribe", { method: "POST", body: fd });
+        const j = await r.json();
+        if (j.error) throw new Error(j.error);
+        if (!j.text) { setMicErr("I couldn't hear anything. Please try again a little closer to the mic."); setRec("idle"); return; }
+        setRec("idle");
+        send(j.text, true);
+      } catch (e) {
+        setMicErr(e.message || "Couldn't transcribe. Please try again.");
+        setRec("idle");
+      }
+    };
+    recRef.current = { mr, cancelled: false };
+    mr.start();
+    setSecs(0);
+    setRec("recording");
+    recRef.current.timer = setInterval(() => setSecs((x) => x + 1), 1000);
+    recRef.current.limit = setTimeout(() => mr.state === "recording" && mr.stop(), 60000); // max 1 minute
+  };
+  const stopRec = (cancel = false) => {
+    const r = recRef.current;
+    if (!r?.mr || r.mr.state !== "recording") return;
+    r.cancelled = cancel;
+    r.mr.stop();
+  };
+  useEffect(() => () => stopRec(true), []);
+  useEffect(() => { if (!open) stopRec(true); }, [open]);
+
+  const send = async (text, voice = false) => {
     const q = (text ?? input).trim();
     if (!q || busy) return;
-    const next = [...msgs, { role: "user", content: q }];
+    const next = [...msgs, { role: "user", content: q, voice }];
     setMsgs(next);
     setInput("");
     setBusy(true);
@@ -154,6 +211,7 @@ export default function Meera() {
                 <div className="m-bubble bot">
                   <p>Hi, I&apos;m <b>Meera</b> 👋</p>
                   <p>Ask me anything about NSE/BSE companies — live prices, fundamentals, comparisons, price history, today&apos;s exchange feed or a company&apos;s past announcements. I answer from the dashboard&apos;s live data.</p>
+                  <p className="m-langs">🎤 Tap the mic to ask by voice — English, हिंदी, ગુજરાતી, मराठी, தமிழ், తెలుగు, বাংলা, ಕನ್ನಡ, മലയാളം, ਪੰਜਾਬੀ.</p>
                 </div>
                 <div className="m-sugs">
                   {SUGGESTIONS.map((s) => <button key={s} onClick={() => send(s)}>{s}</button>)}
@@ -163,7 +221,7 @@ export default function Meera() {
             {msgs.map((m, i) => (
               <div key={i} className={`m-row ${m.role === "user" ? "me" : ""}`}>
                 <div className={`m-bubble ${m.role === "user" ? "user" : "bot"} ${m.error ? "err" : ""}`}>
-                  {m.role === "user" ? m.content : <Markdown text={m.content} />}
+                  {m.role === "user" ? <>{m.voice && <span className="m-vtag">🎤</span>}{m.content}</> : <Markdown text={m.content} />}
                   {m.tools?.length > 0 && (
                     <div className="m-src">{m.tools.map((t) => <span key={t}>{TOOL_LABEL[t] || t}</span>)}</div>
                   )}
@@ -177,18 +235,38 @@ export default function Meera() {
             )}
           </div>
 
+          {micErr && <div className="m-micerr">{micErr}<button onClick={() => setMicErr("")}>×</button></div>}
+          {rec !== "idle" ? (
+            <div className="m-recbar">
+              {rec === "recording" ? (
+                <>
+                  <span className="m-recdot" />
+                  <span className="m-rectime">Listening… {Math.floor(secs / 60)}:{String(secs % 60).padStart(2, "0")}</span>
+                  <span className="m-wave"><i /><i /><i /><i /><i /></span>
+                  <button className="m-reccancel" onClick={() => stopRec(true)} title="Cancel">Cancel</button>
+                  <button className="m-recstop" onClick={() => stopRec(false)} title="Stop and send">■ Send</button>
+                </>
+              ) : (
+                <><span className="m-spin" /><span className="m-rectime">Transcribing your voice…</span></>
+              )}
+            </div>
+          ) : (
           <form className="m-input" onSubmit={(e) => { e.preventDefault(); send(); }}>
+            <button type="button" className="m-mic" onClick={startRec} disabled={busy} aria-label="Ask by voice" title="Ask by voice">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a1 1 0 1 1 2 0 7 7 0 0 1-6 6.93V21h3a1 1 0 1 1 0 2H8a1 1 0 1 1 0-2h3v-2.07A7 7 0 0 1 5 12a1 1 0 1 1 2 0 5 5 0 0 0 10 0Z"/></svg>
+            </button>
             <textarea
               ref={inputRef}
               rows={1}
               value={input}
               maxLength={1000}
-              placeholder="Ask Meera about any stock…"
+              placeholder="Type or tap 🎤 to speak…"
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
             />
             <button type="submit" disabled={busy || !input.trim()} aria-label="Send">➤</button>
           </form>
+          )}
           <div className="m-foot">Answers use live data and may be delayed. Not investment advice. Chat clears on refresh.</div>
         </div>
       )}

@@ -188,3 +188,24 @@ details summary { cursor: pointer; margin-top: 4px; }
   .m-panel { right: 0; bottom: 0; width: 100vw; height: 100dvh; border-radius: 0; }
   .m-fab { right: 14px; bottom: 14px; }
 }
+
+/* Meera voice */
+.m-mic { width: 40px; height: 40px; border-radius: 12px; border: 1px solid #d8e0f5; background: #eef2ff; color: #2554e8; display: grid; place-items: center; flex: none; }
+.m-mic:hover { background: #e0e7ff; }
+.m-mic:disabled { opacity: .45; cursor: not-allowed; }
+.m-recbar { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-top: 1px solid var(--line); background: #fff7f7; min-height: 61px; }
+.m-recdot { width: 12px; height: 12px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 0 rgba(239,68,68,.6); animation: m-pulse 1.2s infinite; flex: none; }
+@keyframes m-pulse { 0% { box-shadow: 0 0 0 0 rgba(239,68,68,.55); } 70% { box-shadow: 0 0 0 10px rgba(239,68,68,0); } 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); } }
+.m-rectime { font-size: 13.5px; font-weight: 600; color: #334155; }
+.m-wave { display: flex; gap: 3px; align-items: center; height: 20px; flex: 1; }
+.m-wave i { width: 3px; border-radius: 2px; background: #f87171; animation: m-w 0.9s infinite ease-in-out; }
+.m-wave i:nth-child(2) { animation-delay: .1s } .m-wave i:nth-child(3) { animation-delay: .2s } .m-wave i:nth-child(4) { animation-delay: .3s } .m-wave i:nth-child(5) { animation-delay: .4s }
+@keyframes m-w { 0%,100% { height: 5px; } 50% { height: 18px; } }
+.m-reccancel { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 7px 10px; font-size: 13px; color: #475569; }
+.m-recstop { border: 0; background: #ef4444; color: #fff; border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 600; }
+.m-spin { width: 16px; height: 16px; border: 2px solid #c7d2fe; border-top-color: #2554e8; border-radius: 50%; animation: m-rot .7s linear infinite; }
+@keyframes m-rot { to { transform: rotate(360deg); } }
+.m-micerr { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin: 0 12px; padding: 7px 10px; font-size: 12.5px; color: #8a5a00; background: #fff7e6; border: 1px solid #fde3a7; border-radius: 10px; }
+.m-micerr button { border: 0; background: none; font-size: 15px; color: #8a5a00; }
+.m-vtag { margin-right: 6px; opacity: .9; }
+.m-langs { font-size: 12.5px; color: #475569; }
