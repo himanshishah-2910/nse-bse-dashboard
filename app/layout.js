@@ -1,6 +1,7 @@
 import "./globals.css";
 import Link from "next/link";
 import SearchBox from "@/components/SearchBox";
+import Meera from "@/components/Meera";
 
 export const metadata = {
   title: "Market Dashboard — NSE & BSE",
@@ -28,6 +29,7 @@ export default function RootLayout({ children }) {
           Prices from Yahoo Finance (may be delayed ~15 min). Announcements from official NSE &amp; BSE RSS feeds,
           refreshed every 5 minutes. For information only — not investment advice.
         </footer>
+        <Meera />
       </body>
     </html>
   );
