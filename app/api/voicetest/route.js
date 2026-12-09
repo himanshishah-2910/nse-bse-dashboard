@@ -14,7 +14,7 @@ export async function GET(req) {
   const t = await (await transcribe(new Request("http://x/api/transcribe", { method: "POST", body: fd }))).json();
   let answer = null;
   if (p.get("ask") && t.text) {
-    answer = await (await meera(new Request("http://x/api/meera", { method: "POST", body: JSON.stringify({ page: "/", messages: [{ role: "user", content: t.text }] }) }))).json();
+    answer = await (await meera(new Request("http://x/api/meera", { method: "POST", body: JSON.stringify({ page: "/", lang: p.get("language") || "", messages: [{ role: "user", content: t.text }] }) }))).json();
   }
   return Response.json({ lang, transcription: t, answer });
 }

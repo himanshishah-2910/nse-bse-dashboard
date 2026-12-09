@@ -141,7 +141,7 @@ export default function Meera() {
         if (j.error) throw new Error(j.error);
         if (!j.text) { setMicErr("I couldn't hear anything. Please try again a little closer to the mic."); setRec("idle"); return; }
         setRec("idle");
-        send(j.text, true);
+        send(j.text, true, recRef.current?.lang || "");
       } catch (e) {
         setMicErr(e.message || "Couldn't transcribe. Please try again.");
         setRec("idle");
@@ -163,7 +163,7 @@ export default function Meera() {
   useEffect(() => () => stopRec(true), []);
   useEffect(() => { if (!open) stopRec(true); }, [open]);
 
-  const send = async (text, voice = false) => {
+  const send = async (text, voice = false, voiceLang = "") => {
     const q = (text ?? input).trim();
     if (!q || busy) return;
     const next = [...msgs, { role: "user", content: q, voice }];
@@ -176,6 +176,7 @@ export default function Meera() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           page: path,
+          lang: voiceLang || lang,
           messages: next.filter((m) => !m.error).map(({ role, content }) => ({ role, content })),
         }),
       });

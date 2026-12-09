@@ -4,7 +4,9 @@ export const maxDuration = 60;
 
 const MODEL = "gpt-4o-mini";
 
-function systemPrompt(page) {
+const LANG_NAME = { en: "English", hi: "Hindi", gu: "Gujarati", mr: "Marathi", ta: "Tamil", te: "Telugu", bn: "Bengali", kn: "Kannada", ml: "Malayalam", pa: "Punjabi" };
+
+function systemPrompt(page, lang) {
   const now = new Date(Date.now() + 5.5 * 3600e3);
   return `You are Meera, the AI market analyst inside MarketDash, a dashboard for NSE and BSE listed Indian companies.
 Today is ${now.toISOString().slice(0, 10)} (${now.toUTCString().slice(0, 3)}), time ${now.toISOString().slice(11, 16)} IST.
@@ -21,7 +23,7 @@ How you work:
 - Be precise and concise: short answer first, then key figures. Use bullet points or a small table when it helps. Keep replies under ~200 words unless asked for detail. Include document links when listing announcements.
 - You are not a financial adviser: never tell users to buy/sell/hold. You may explain what the data shows. Add a one-line "not investment advice" note only when the user asks for recommendations or predictions.
 - STRICT SCOPE: only Indian stocks, markets and this dashboard's data. If any part of a message is unrelated (poems, jokes, coding, general chat, other topics), do not do that part; say in one short line that you can only help with market data, and answer only the market part.
-- LANGUAGE: reply in the same language and script the user used (English, Hindi, Gujarati, Marathi, Tamil, Telugu, Bengali, Kannada, Malayalam, Punjabi, or Hinglish written in Roman letters). Keep company names, symbols and numbers in English/digits. Questions may come from voice transcription, so tolerate small spelling mistakes in company names: use search_company to find the right one. Never reply in any language other than English or an Indian language. If the question looks garbled or is not in English/an Indian language (a voice-recognition error), do not guess: reply in English (one short line) asking the user to repeat, and suggest choosing their language next to the mic.`;
+- LANGUAGE (very important): write your WHOLE reply, including table headers and notes, in the language of the user's latest message. ${LANG_NAME[lang] ? `The user has chosen ${LANG_NAME[lang]}: reply in ${LANG_NAME[lang]} in its own script.` : ""} Use the same language and script the user used (English, Hindi, Gujarati, Marathi, Tamil, Telugu, Bengali, Kannada, Malayalam, Punjabi, or Hinglish written in Roman letters). Keep company names, symbols and numbers in English/digits. Questions may come from voice transcription, so tolerate small spelling mistakes in company names: use search_company to find the right one. Never reply in any language other than English or an Indian language. If the question looks garbled or is not in English/an Indian language (a voice-recognition error), do not guess: reply in English (one short line) asking the user to repeat, and suggest choosing their language next to the mic.`;
 }
 
 async function openai(messages, key) {
@@ -56,7 +58,7 @@ export async function POST(req) {
   if (!history.length || history[history.length - 1].role !== "user")
     return Response.json({ error: "No question" }, { status: 400 });
 
-  const messages = [{ role: "system", content: systemPrompt(body.page) }, ...history];
+  const messages = [{ role: "system", content: systemPrompt(body.page, String(body.lang || "").slice(0, 5)) }, ...history];
   const used = [];
   try {
     for (let round = 0; round < 6; round++) {

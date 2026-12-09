@@ -39,9 +39,20 @@ function ComparePage() {
   useEffect(() => {
     syms.forEach((s) => {
       fetch(`/api/history?symbol=${encodeURIComponent(s)}&range=${range}`).then((r) => r.json()).then((h) =>
-        setData((d) => ({ ...d, [s]: { ...d[s], h, q: h.meta } })));
+        setData((d) => ({ ...d, [s]: { ...d[s], h } })));
     });
   }, [syms.join(","), range]);
+
+  // Today's quote for each company (vs yesterday's close)
+  useEffect(() => {
+    if (!syms.length) return;
+    fetch(`/api/quote?symbols=${encodeURIComponent(syms.join(","))}`).then((r) => r.json()).then((j) =>
+      setData((d) => {
+        const n = { ...d };
+        (j.quotes || []).forEach((x) => { if (!x.error) n[x.symbol] = { ...n[x.symbol], live: x }; });
+        return n;
+      })).catch(() => {});
+  }, [syms.join(",")]);
 
   useEffect(() => {
     syms.forEach((s) => {
@@ -55,7 +66,8 @@ function ComparePage() {
     const d = data[s] || {};
     const pts = d.h?.points || [];
     const ret = pts.length > 1 ? ((pts[pts.length - 1].c - pts[0].c) / pts[0].c) * 100 : null;
-    return { s, ...d, ret };
+    // q = today's quote; 52W values fall back to the chart meta
+    return { s, ...d, ret, q: d.live || d.h?.meta };
   });
   const series = rows.filter((r) => r.h?.points?.length).map((r) => ({ symbol: r.s, points: r.h.points }));
 

@@ -18,6 +18,7 @@ export default function Company() {
   const router = useRouter();
   const [range, setRange] = useState("1y");
   const [hist, setHist] = useState(null);
+  const [live, setLive] = useState(null);
   const [prof, setProf] = useState(null);
   const [err, setErr] = useState("");
   const [inWatch, setInWatch] = useState(false);
@@ -32,12 +33,22 @@ export default function Company() {
       .catch((e) => setErr(e.message));
   }, [symbol, range]);
 
+  // Today's quote (vs yesterday's close), refreshed every minute, independent of the chart range
+  useEffect(() => {
+    setLive(null);
+    const load = () => fetch(`/api/quote?symbols=${encodeURIComponent(symbol)}`).then((r) => r.json())
+      .then((j) => { const x = j.quotes?.[0]; if (x && !x.error) setLive(x); }).catch(() => {});
+    load();
+    const id = setInterval(load, 60000);
+    return () => clearInterval(id);
+  }, [symbol]);
+
   useEffect(() => {
     setProf(null);
     fetch(`/api/profile?symbol=${encodeURIComponent(symbol)}`).then((r) => r.json()).then(setProf).catch(() => setProf({}));
   }, [symbol]);
 
-  const q = hist?.meta;
+  const q = live || (range === "1d" ? hist?.meta : null);
   const pts = hist?.points || [];
   const rangeRet = pts.length > 1 ? ((pts[pts.length - 1].c - pts[0].c) / pts[0].c) * 100 : null;
   const other = symbol.endsWith(".NS") ? symbol.replace(".NS", ".BO") : symbol.endsWith(".BO") ? symbol.replace(".BO", ".NS") : null;
