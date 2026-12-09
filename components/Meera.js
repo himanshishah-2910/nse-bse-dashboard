@@ -11,6 +11,12 @@ const SUGGESTIONS = [
   "What did Reliance announce in the last 30 days?",
 ];
 
+// Voice languages (ISO-639-1). Picking one makes transcription far more accurate than auto-detect.
+const LANGS = [
+  ["", "Auto"], ["en", "English"], ["hi", "हिंदी"], ["gu", "ગુજરાતી"], ["mr", "मराठी"], ["ta", "தமிழ்"],
+  ["te", "తెలుగు"], ["bn", "বাংলা"], ["kn", "ಕನ್ನಡ"], ["ml", "മലയാളം"], ["pa", "ਪੰਜਾਬੀ"],
+];
+
 const TOOL_LABEL = {
   search_company: "Finding company",
   get_quotes: "Live prices",
@@ -92,6 +98,7 @@ export default function Meera() {
   const [rec, setRec] = useState("idle"); // idle | recording | transcribing
   const [secs, setSecs] = useState(0);
   const [micErr, setMicErr] = useState("");
+  const [lang, setLang] = useState("");
   const recRef = useRef(null);
   const path = usePathname();
   const bodyRef = useRef(null);
@@ -128,6 +135,7 @@ export default function Meera() {
       try {
         const fd = new FormData();
         fd.append("audio", blob, "speech");
+        if (recRef.current?.lang) fd.append("language", recRef.current.lang);
         const r = await fetch("/api/transcribe", { method: "POST", body: fd });
         const j = await r.json();
         if (j.error) throw new Error(j.error);
@@ -139,7 +147,7 @@ export default function Meera() {
         setRec("idle");
       }
     };
-    recRef.current = { mr, cancelled: false };
+    recRef.current = { mr, cancelled: false, lang };
     mr.start();
     setSecs(0);
     setRec("recording");
@@ -211,7 +219,7 @@ export default function Meera() {
                 <div className="m-bubble bot">
                   <p>Hi, I&apos;m <b>Meera</b> 👋</p>
                   <p>Ask me anything about NSE/BSE companies — live prices, fundamentals, comparisons, price history, today&apos;s exchange feed or a company&apos;s past announcements. I answer from the dashboard&apos;s live data.</p>
-                  <p className="m-langs">🎤 Tap the mic to ask by voice — English, हिंदी, ગુજરાતી, मराठी, தமிழ், తెలుగు, বাংলা, ಕನ್ನಡ, മലയാളം, ਪੰਜਾਬੀ.</p>
+                  <p className="m-langs">🎤 Tap the mic to ask by voice. Pick your language next to the mic (English, हिंदी, ગુજરાતી, मराठी, தமிழ், తెలుగు, বাংলা, ಕನ್ನಡ, മലയാളം, ਪੰਜਾਬੀ) for the best accuracy.</p>
                 </div>
                 <div className="m-sugs">
                   {SUGGESTIONS.map((s) => <button key={s} onClick={() => send(s)}>{s}</button>)}
@@ -252,6 +260,9 @@ export default function Meera() {
             </div>
           ) : (
           <form className="m-input" onSubmit={(e) => { e.preventDefault(); send(); }}>
+            <select className="m-lang" value={lang} onChange={(e) => setLang(e.target.value)} title="Voice language" aria-label="Voice language">
+              {LANGS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}
+            </select>
             <button type="button" className="m-mic" onClick={startRec} disabled={busy} aria-label="Ask by voice" title="Ask by voice">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a1 1 0 1 1 2 0 7 7 0 0 1-6 6.93V21h3a1 1 0 1 1 0 2H8a1 1 0 1 1 0-2h3v-2.07A7 7 0 0 1 5 12a1 1 0 1 1 2 0 5 5 0 0 0 10 0Z"/></svg>
             </button>
