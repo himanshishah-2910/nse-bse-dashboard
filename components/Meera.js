@@ -272,7 +272,7 @@ export default function Meera() {
               rows={1}
               value={input}
               maxLength={1000}
-              placeholder="Type or tap 🎤 to speak…"
+              placeholder="Type or speak…"
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
             />
