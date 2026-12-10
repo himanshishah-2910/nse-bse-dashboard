@@ -186,7 +186,7 @@ export default function AIPicks() {
             <div className="ap-note">✅ All your stocks are rising. Keep holding.{picks[0] ? ` To grow more, the top mover right now is ${short(picks[0].symbol)} (1M ${pc(picks[0].r1m)}).` : ""}</div>
           )}
           {done && <div className="ap-note" style={{ marginTop: 10 }}>{done}</div>}
-          <p className="muted small" style={{ marginBottom: 0, marginTop: 10 }}>How the AI decides: a stock is <b>rising</b> when it has gained over the last week, month and 3 months and trades above its 50-day average. Money from falling stocks goes to the strongest risers. Prices from Yahoo Finance, may be delayed. A learning demo, not investment advice.</p>
+          <p className="muted small" style={{ marginBottom: 0, marginTop: 10 }}>How the AI decides: a stock is <b>rising</b> when it is up over the last month, its overall 1-week, 1-month and 3-month gain is positive, and it trades above its 50-day average. Money from falling stocks goes to the strongest risers. Prices from Yahoo Finance, may be delayed. A learning demo, not investment advice.</p>
         </div>
       )}
     </div>
