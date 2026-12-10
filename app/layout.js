@@ -21,7 +21,7 @@ export default function RootLayout({ children }) {
             <Link href="/compare">Compare</Link>
             <Link href="/news">News Feed</Link>
             <Link href="/news/compare">Compare News</Link>
-            <Link href="/game" className="nav-hot">🎮 Portfolio Challenge</Link>
+            <Link href="/ai-picks" className="nav-hot">🤖 AI Picks</Link>
           </nav>
           <SearchBox />
         </header>
