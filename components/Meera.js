@@ -163,10 +163,10 @@ export default function Meera() {
   useEffect(() => () => stopRec(true), []);
   useEffect(() => { if (!open) stopRec(true); }, [open]);
 
-  const send = async (text, voice = false, voiceLang = "") => {
+  const send = async (text, voice = false, voiceLang = "", display = "") => {
     const q = (text ?? input).trim();
     if (!q || busy) return;
-    const next = [...msgs, { role: "user", content: q, voice }];
+    const next = [...msgs, { role: "user", content: q, voice, display }];
     setMsgs(next);
     setInput("");
     setBusy(true);
@@ -189,6 +189,15 @@ export default function Meera() {
     setBusy(false);
     if (!open) setUnread(true);
   };
+
+  // Other screens (e.g. Portfolio Challenge) can open Meera with a question: window.dispatchEvent(new CustomEvent("meera:ask", {detail:{text}}))
+  const sendRef = useRef(send);
+  sendRef.current = send;
+  useEffect(() => {
+    const h = (e) => { const t = e.detail?.text; if (!t) return; setOpen(true); setTimeout(() => sendRef.current(t, false, "", e.detail?.label || ""), 60); };
+    window.addEventListener("meera:ask", h);
+    return () => window.removeEventListener("meera:ask", h);
+  }, []);
 
   return (
     <>
@@ -230,7 +239,7 @@ export default function Meera() {
             {msgs.map((m, i) => (
               <div key={i} className={`m-row ${m.role === "user" ? "me" : ""}`}>
                 <div className={`m-bubble ${m.role === "user" ? "user" : "bot"} ${m.error ? "err" : ""}`}>
-                  {m.role === "user" ? <>{m.voice && <span className="m-vtag">🎤</span>}{m.content}</> : <Markdown text={m.content} />}
+                  {m.role === "user" ? <>{m.voice && <span className="m-vtag">🎤</span>}{m.display || m.content}</> : <Markdown text={m.content} />}
                   {m.tools?.length > 0 && (
                     <div className="m-src">{m.tools.map((t) => <span key={t}>{TOOL_LABEL[t] || t}</span>)}</div>
                   )}
